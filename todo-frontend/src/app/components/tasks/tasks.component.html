@@ -1,0 +1,126 @@
+<nav class="navbar navbar-dark bg-primary">
+  <div class="container">
+    <span class="navbar-brand">📝 Todo App</span>
+    <div class="d-flex align-items-center gap-3">
+      <span class="text-white">{{ username }}</span>
+      <a routerLink="/categories" class="btn btn-outline-light btn-sm">Категорії</a>
+      <button class="btn btn-outline-light btn-sm" (click)="logout()">Вийти</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4">
+
+  <!-- Фільтри і пошук -->
+  <div class="row mb-3">
+    <div class="col-md-5">
+      <input
+        type="text"
+        class="form-control"
+        placeholder="Пошук завдань..."
+        [(ngModel)]="search"
+        (input)="onSearch()"
+      />
+    </div>
+    <div class="col-md-4">
+      <select class="form-select" (change)="onCategoryFilter($any($event.target).value)">
+        <option value="">Всі категорії</option>
+        <option *ngFor="let cat of categories" [value]="cat.id">
+          {{ cat.name }}
+        </option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button class="btn btn-primary w-100" (click)="openCreateForm()">
+        + Нове завдання
+      </button>
+    </div>
+  </div>
+
+  <!-- Модальна форма -->
+  <div class="modal d-block" *ngIf="showForm" style="background: rgba(0,0,0,0.5)">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ editingTask ? 'Редагувати' : 'Нове завдання' }}</h5>
+          <button class="btn-close" (click)="showForm = false"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Назва</label>
+            <input type="text" class="form-control" [(ngModel)]="taskForm.title" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Опис</label>
+            <textarea class="form-control" [(ngModel)]="taskForm.description" rows="3"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Категорія</label>
+            <select class="form-select" [(ngModel)]="taskForm.categoryId">
+              <option [ngValue]="undefined">Без категорії</option>
+              <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="showForm = false">Скасувати</button>
+          <button class="btn btn-primary" (click)="saveTask()">Зберегти</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Список завдань -->
+    <div *ngIf="loading" class="text-center mt-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Завантаження...</span>
+        </div>
+        <p class="mt-2 text-muted">Завантаження завдань...</p>
+    </div>
+
+    <div *ngIf="!loading && pagedResult">
+    <div *ngIf="pagedResult.items.length === 0" class="text-center text-muted mt-5">
+      <h4>Завдань немає</h4>
+      <p>Створіть перше завдання!</p>
+    </div>
+
+    <div class="card mb-2" *ngFor="let task of pagedResult.items">
+      <div class="card-body d-flex align-items-center gap-3">
+        <input
+          type="checkbox"
+          class="form-check-input"
+          [checked]="task.isCompleted"
+          (change)="toggleComplete(task)"
+        />
+        <div class="flex-grow-1">
+          <span [class.text-decoration-line-through]="task.isCompleted"
+                [class.text-muted]="task.isCompleted">
+            {{ task.title }}
+          </span>
+          <span *ngIf="task.categoryName"
+                class="badge ms-2"
+                [style.background-color]="task.categoryColor">
+            {{ task.categoryName }}
+          </span>
+          <div *ngIf="task.description" class="text-muted small">{{ task.description }}</div>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" (click)="openEditForm(task)">✏️</button>
+        <button class="btn btn-sm btn-outline-danger" (click)="deleteTask(task.id)">🗑️</button>
+      </div>
+    </div>
+
+    <!-- Пагінація -->
+    <nav *ngIf="pagedResult.totalPages > 1">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" *ngFor="let page of getPages()"
+            [class.active]="page === currentPage">
+          <button class="page-link" (click)="onPageChange(page)">{{ page }}</button>
+        </li>
+      </ul>
+    </nav>
+
+    <p class="text-muted text-center">
+      Всього завдань: {{ pagedResult.totalCount }}
+    </p>
+  </div>
+</div>
